@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="レシピ帳">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>マイレシピ帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f1a;
+  --bg2: #1a1a2e;
+  --bg3: #16213e;
+  --card: #1e1e32;
+  --accent: #e8a87c;
+  --accent2: #f4d03f;
+  --text: #f0ede8;
+  --text2: #a8a4a0;
+  --border: rgba(255,255,255,0.08);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --bottom-bar: 80px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  overflow-x: hidden;
+}
+html { height: -webkit-fill-available; }
+
+/* ---- TOP BAR ---- */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(15,15,26,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: env(safe-area-inset-top, 44px) 20px 14px;
+  border-bottom: 0.5px solid var(--border);
+}
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; }
+.app-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+.add-fab {
+  width: 38px; height: 38px;
+  background: var(--accent);
+  border: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 22px; color: #1a1a2e; font-weight: 700;
+  transition: transform 0.15s;
+}
+.add-fab:active { transform: scale(0.92); }
+
+/* ---- SEARCH ---- */
+.search-wrap { padding: 12px 20px 0; }
+.search-input {
+  width: 100%;
+  background: var(--card);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 16px 11px 40px;
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23a8a4a0' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 12px center;
+}
+.search-input::placeholder { color: var(--text2); }
+
+/* ---- CATEGORY TABS ---- */
+.cat-scroll {
+  overflow-x: auto; scrollbar-width: none;
+  display: flex; gap: 8px;
+  padding: 12px 20px 0;
+}
+.cat-scroll::-webkit-scrollbar { display: none; }
+.cat-pill {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 0.5px solid var(--border);
+  background: var(--card);
+  color: var(--text2);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.cat-pill.active {
+  background: var(--accent);
+  color: #1a1a2e;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---- CONTENT AREA ---- */
+.content {
+  padding-top: calc(env(safe-area-inset-top, 44px) + 140px);
+  padding-bottom: calc(var(--bottom-bar) + 20px);
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* ---- RECIPE GRID ---- */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.recipe-card {
+  background: var(--card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+  active: transform 0.1s;
+}
+.recipe-card:active { transform: scale(0.97); border-color: var(--accent); }
+.card-emoji {
+  height: 100px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 52px;
+  background: var(--bg3);
+}
+.card-body { padding: 10px 12px 12px; }
+.card-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4; margin-bottom: 6px; }
+.card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.src-badge {
+  font-size: 10px; font-weight: 700;
+  padding: 2px 6px; border-radius: 5px;
+}
+.ig { background: #3a1a2e; color: #e8a87c; }
+.yt { background: #2a1a1a; color: #f4d03f; }
+.tt { background: #1a2a3a; color: #7ecef4; }
+.time-tag { font-size: 11px; color: var(--text2); }
+
+/* ---- BOTTOM TAB BAR ---- */
+.tabbar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(15,15,26,0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 0.5px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  display: flex;
+  height: var(--bottom-bar);
+}
+.tab-item {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px; cursor: pointer; padding-top: 10px;
+  transition: color 0.15s;
+  color: var(--text2);
+  font-size: 11px; font-family: inherit;
+  background: none; border: none;
+}
+.tab-item.active { color: var(--accent); }
+.tab-icon { font-size: 22px; line-height: 1; }
+
+/* ---- MODAL ---- */
+.overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: flex-end;
+  animation: fadeIn 0.2s;
+}
+@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+.sheet {
+  width: 100%;
+  background: var(--bg2);
+  border-radius: 24px 24px 0 0;
+  border-top: 0.5px solid var(--border);
+  padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  max-height: 92vh;
+  overflow-y: auto;
+  animation: slideUp 0.28s cubic-bezier(0.34,1.2,0.64,1);
+}
+@keyframes slideUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 12px auto 20px;
+}
+.sheet-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--text); }
+
+/* Detail sheet */
+.detail-emoji { font-size: 80px; text-align: center; padding: 10px 0 16px; }
+.detail-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.detail-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+.section-hd {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--accent); text-transform: uppercase;
+  margin: 20px 0 10px;
+}
+.ing-list { list-style: none; }
+.ing-list li {
+  padding: 9px 0;
+  border-bottom: 0.5px solid var(--border);
+  font-size: 14px; color: var(--text);
+  display: flex; align-items: center; gap: 8px;
+}
+.ing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.step-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.step-item { display: flex; gap: 12px; }
+.step-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: #1a1a2e;
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.step-text { font-size: 14px; color: var(--text); line-height: 1.6; }
+.orig-link {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 24px; padding: 14px 16px;
+  background: var(--card); border-radius: var(--radius-sm);
+  text-decoration: none; color: var(--accent2);
+  font-size: 14px; font-weight: 500;
+  border: 0.5px solid var(--border);
+}
+
+/* Add form */
+.field-label { font-size: 12px; color: var(--text2); margin: 16px 0 6px; font-weight: 500; letter-spacing: 0.04em; }
+.field-input {
+  width: 100%;
+  background: var(--card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+.field-input:focus { border-color: var(--accent); }
+.field-input::placeholder { color: var(--text2); }
+textarea.field-input { height: 90px; resize: none; }
+.url-row { display: flex; gap: 8px; }
+.url-row .field-input { flex: 1; }
+.fetch-btn {
+  background: var(--accent);
+  border: none; border-radius: var(--radius-sm);
+  color: #1a1a2e; font-weight: 700; font-size: 14px;
+  padding: 0 16px; cursor: pointer; font-family: inherit;
+  white-space: nowrap; flex-shrink: 0;
+}
+.fetch-btn:active { opacity: 0.8; }
+.hint { font-size: 12px; color: var(--text2); margin-top: 6px; }
+.save-btn {
+  width: 100%; margin-top: 24px;
+  background: var(--accent);
+  border: none; border-radius: var(--radius-sm);
+  color: #1a1a2e; font-weight: 700; font-size: 16px;
+  padding: 15px; cursor: pointer; font-family: inherit;
+  transition: opacity 0.15s;
+}
+.save-btn:active { opacity: 0.8; }
+.cat-select { appearance: none; -webkit-appearance: none; }
+
+/* ---- EMPTY STATE ---- */
+.empty { text-align: center; padding: 60px 20px; color: var(--text2); }
+.empty-icon { font-size: 56px; margin-bottom: 16px; }
+.empty p { font-size: 15px; line-height: 1.6; }
+
+/* ---- INSTALL BANNER ---- */
+.install-banner {
+  margin: 16px 0 0;
+  background: linear-gradient(135deg, #1e1e32, #16213e);
+  border: 0.5px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.install-banner.hidden { display: none; }
+.install-icon { font-size: 28px; flex-shrink: 0; }
+.install-text { flex: 1; }
+.install-text strong { font-size: 13px; color: var(--accent); display: block; margin-bottom: 2px; }
+.install-text span { font-size: 12px; color: var(--text2); line-height: 1.4; }
+.install-close { font-size: 18px; color: var(--text2); background: none; border: none; padding: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <span class="app-title">🍴 レシピ帳</span>
+    <button class="add-fab" onclick="openAdd()" aria-label="レシピを追加">＋</button>
+  </div>
+  <div class="search-wrap">
+    <input class="search-input" type="search" id="searchInput" placeholder="レシピを検索..." oninput="render()" autocomplete="off">
+  </div>
+  <div class="cat-scroll" id="cats"></div>
+</div>
+
+<div class="content">
+  <div id="installBanner" class="install-banner hidden">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <strong>ホーム画面に追加しよう</strong>
+      <span>Safariの共有ボタン →「ホーム画面に追加」でアプリとして使えます</span>
+    </div>
+    <button class="install-close" onclick="dismissInstall()">✕</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="tabbar">
+  <button class="tab-item active" onclick="setTab('home',this)">
+    <span class="tab-icon">🏠</span>
+    <span>ホーム</span>
+  </button>
+  <button class="tab-item" onclick="setTab('fav',this)">
+    <span class="tab-icon">❤️</span>
+    <span>お気に入り</span>
+  </button>
+  <button class="tab-item" onclick="setTab('history',this)">
+    <span class="tab-icon">🕐</span>
+    <span>最近</span>
+  </button>
+</div>
+
+<script>
+const EMOJIS = {和食:'🍱',洋食:'🍝',中華:'🥟',スイーツ:'🍰',スープ:'🍜',その他:'🍽️'};
+const CATS = ['すべて','和食','洋食','中華','スイーツ','スープ','その他'];
+
+let currentTab = 'home';
+let selected = 'すべて';
+
+function loadRecipes() {
+  try {
+    return JSON.parse(localStorage.getItem('recipes') || 'null') || defaultRecipes();
+  } catch(e) { return defaultRecipes(); }
+}
+function saveRecipes(r) {
+  try { localStorage.setItem('recipes', JSON.stringify(r)); } catch(e) {}
+}
+
+function defaultRecipes() {
+  return [
+    { id:1, title:'ふわふわ親子丼', cat:'和食', src:'YouTube', emoji:'🍳', url:'https://youtube.com', time:'20分', serving:'2人分', fav:false,
+      ingredients:['鶏もも肉 200g','卵 3個','玉ねぎ 1/2個','だし汁 150ml','醤油 大さじ2','みりん 大さじ2','砂糖 小さじ1','ご飯 2膳分'],
+      steps:['鶏肉を一口大に切り、玉ねぎは薄切りにする。','小鍋にだし汁・醤油・みりん・砂糖を入れて中火にかける。','玉ねぎを加えて2分煮たら鶏肉を加えてさらに3分煮る。','溶き卵を回し入れ、半熟になったら火を止める。','ご飯の上に盛り付けて完成。']},
+    { id:2, title:'トマトクリームパスタ', cat:'洋食', src:'Instagram', emoji:'🍝', url:'https://instagram.com', time:'25分', serving:'1人分', fav:true,
+      ingredients:['パスタ 100g','トマト缶 1/2缶','生クリーム 100ml','にんにく 1片','オリーブオイル 大さじ1','塩・胡椒 適量','バジル 適量'],
+      steps:['大きな鍋に湯を沸かし、塩を入れてパスタを茹でる。','フライパンにオリーブオイルとにんにくを入れ弱火で香りを出す。','トマト缶を加えて5分煮詰める。','生クリームを加えてひと煮立ちさせ、塩・胡椒で味を調える。','茹でたパスタを加えて混ぜ、バジルをのせて完成。']},
+    { id:3, title:'もちもち小籠包', cat:'中華', src:'TikTok', emoji:'🥟', url:'https://tiktok.com', time:'60分', serving:'4人分', fav:false,
+      ingredients:['薄力粉 200g','豚ひき肉 150g','ねぎ 2本','生姜 1片','醤油 大さじ1','ごま油 小さじ1','スープ 100ml'],
+      steps:['スープを冷やしてゼラチン状にしておく。','ひき肉・ねぎ・生姜・調味料を混ぜ、スープゼリーを加える。','皮を薄く伸ばして具を包み、ひだを作る。','蒸し器で10分蒸して完成。']},
+  ];
+}
+
+let recipes = loadRecipes();
+
+function render() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = recipes.filter(r => {
+    if (currentTab === 'fav') return r.fav;
+    const catOk = selected === 'すべて' || r.cat === selected;
+    const qOk = !q || r.title.toLowerCase().includes(q) || r.cat.includes(q);
+    return catOk && qOk;
+  });
+
+  // categories
+  document.getElementById('cats').innerHTML = CATS.map(c =>
+    `<button class="cat-pill${c===selected?' active':''}" onclick="setcat('${c}')">${c}</button>`
+  ).join('');
+
+  if (!filtered.length) {
+    document.getElementById('grid').innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🍽️</div><p>レシピがまだありません<br>右上の＋からレシピを追加しよう</p></div>`;
+    return;
+  }
+
+  document.getElementById('grid').innerHTML = filtered.map(r => `
+    <div class="recipe-card" onclick="openDetail(${r.id})">
+      <div class="card-emoji">${r.emoji}</div>
+      <div class="card-body">
+        <div class="card-title">${r.title}</div>
+        <div class="card-meta">
+          <span class="src-badge ${r.src==='Instagram'?'ig':r.src==='YouTube'?'yt':'tt'}">${r.src}</span>
+          <span class="time-tag">⏱ ${r.time}</span>
+          ${r.fav ? '<span style="font-size:12px">❤️</span>' : ''}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function setcat(c) { selected=c; render(); }
+function setTab(t, el) {
+  currentTab = t;
+  document.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function openDetail(id) {
+  const r = recipes.find(x=>x.id===id);
+  const srcClass = r.src==='Instagram'?'ig':r.src==='YouTube'?'yt':'tt';
+  const html = `<div class="overlay" id="detailOverlay" onclick="if(event.target.id==='detailOverlay')closeSheet('detailOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="detail-emoji">${r.emoji}</div>
+      <div class="detail-title">${r.title}</div>
+      <div class="detail-meta">
+        <span class="src-badge ${srcClass}">${r.src}</span>
+        <span style="font-size:13px;color:var(--text2)">⏱ ${r.time}</span>
+        <span style="font-size:13px;color:var(--text2)">👥 ${r.serving}</span>
+        <button onclick="toggleFav(${r.id})" style="margin-left:auto;background:none;border:none;font-size:20px;cursor:pointer">${r.fav?'❤️':'🤍'}</button>
+      </div>
+      <div class="section-hd">材料</div>
+      <ul class="ing-list">${r.ingredients.map(i=>`<li><span class="ing-dot"></span>${i}</li>`).join('')}</ul>
+      <div class="section-hd">作り方</div>
+      <ol class="step-list">${r.steps.map((s,i)=>`<li class="step-item"><span class="step-num">${i+1}</span><span class="step-text">${s}</span></li>`).join('')}</ol>
+      ${r.url ? `<a class="orig-link" href="${r.url}" target="_blank">📎 元の投稿を開く</a>` : ''}
+      <div style="height:8px"></div>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function toggleFav(id) {
+  const r = recipes.find(x=>x.id===id);
+  if(r) { r.fav = !r.fav; saveRecipes(recipes); render(); }
+  closeSheet('detailOverlay');
+  setTimeout(() => openDetail(id), 50);
+}
+
+function openAdd() {
+  const html = `<div class="overlay" id="addOverlay" onclick="if(event.target.id==='addOverlay')closeSheet('addOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">レシピを追加</div>
+      <div class="field-label">SNSのURL</div>
+      <div class="url-row">
+        <input class="field-input" type="url" id="f_url" placeholder="https://...">
+        <button class="fetch-btn" onclick="mockFetch()">取得</button>
+      </div>
+      <p class="hint" id="fetchNote">InstagramやYouTubeのURLを貼り付けてください</p>
+      <div class="field-label">レシピ名 *</div>
+      <input class="field-input" type="text" id="f_title" placeholder="例：ふわふわ卵チャーハン">
+      <div class="field-label">カテゴリ</div>
+      <select class="field-input cat-select" id="f_cat">
+        ${['和食','洋食','中華','スイーツ','スープ','その他'].map(c=>`<option>${c}</option>`).join('')}
+      </select>
+      <div class="field-label">調理時間</div>
+      <input class="field-input" type="text" id="f_time" placeholder="例：30分">
+      <div class="field-label">材料（1行に1つ）</div>
+      <textarea class="field-input" id="f_ing" placeholder="鶏もも肉 200g&#10;卵 2個&#10;塩 少々"></textarea>
+      <div class="field-label">作り方（1行に1ステップ）</div>
+      <textarea class="field-input" id="f_steps" placeholder="材料を切る&#10;フライパンで炒める&#10;盛り付けて完成"></textarea>
+      <button class="save-btn" onclick="saveRecipe()">保存する</button>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function mockFetch() {
+  const url = document.getElementById('f_url').value.trim();
+  if (!url) return;
+  const note = document.getElementById('fetchNote');
+  note.textContent = '取得中...';
+  setTimeout(() => {
+    if (url.includes('instagram')) {
+      document.getElementById('f_title').value = 'Instagramのレシピ';
+    } else if (url.includes('youtube') || url.includes('youtu.be')) {
+      document.getElementById('f_title').value = 'YouTubeのレシピ';
+    } else if (url.includes('tiktok')) {
+      document.getElementById('f_title').value = 'TikTokのレシピ';
+    } else {
+      document.getElementById('f_title').value = 'SNSのレシピ';
+    }
+    note.textContent = '✓ URLを読み込みました。材料・作り方を入力してください。';
+    note.style.color = '#e8a87c';
+  }, 600);
+}
+
+function saveRecipe() {
+  const title = document.getElementById('f_title').value.trim();
+  if (!title) { alert('レシピ名を入力してください'); return; }
+  const url = document.getElementById('f_url').value.trim();
+  const src = url.includes('instagram') ? 'Instagram' : url.includes('tiktok') ? 'TikTok' : (url.includes('youtube')||url.includes('youtu.be')) ? 'YouTube' : 'その他';
+  const cat = document.getElementById('f_cat').value;
+  const ing = document.getElementById('f_ing').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const steps = document.getElementById('f_steps').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const newR = {
+    id: Date.now(), title, cat, src, emoji: EMOJIS[cat]||'🍽️',
+    url, time: document.getElementById('f_time').value||'不明',
+    serving: '?', fav: false,
+    ingredients: ing.length ? ing : ['（未入力）'],
+    steps: steps.length ? steps : ['（未入力）']
+  };
+  recipes.unshift(newR);
+  saveRecipes(recipes);
+  closeSheet('addOverlay');
+  render();
+}
+
+function closeSheet(id) {
+  const el = document.getElementById(id);
+  if(el) el.remove();
+}
+
+// Install banner (show only in browser, not standalone)
+function checkInstall() {
+  const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  const dismissed = localStorage.getItem('installDismissed');
+  if (!isStandalone && !dismissed) {
+    document.getElementById('installBanner').classList.remove('hidden');
+  }
+}
+function dismissInstall() {
+  localStorage.setItem('installDismissed', '1');
+  document.getElementById('installBanner').classList.add('hidden');
+}
+
+render();
+checkInstall();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
